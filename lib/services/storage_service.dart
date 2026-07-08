@@ -1,53 +1,35 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:shared_preferences/shared_preferences.dart';
-// Importación condicional segura para no romper compilación móvil
-import 'dart:html' as html if (dart.library.io) 'package:shared_preferences/shared_preferences.dart';
-
 import '../models/familiar_model.dart';
+import '../models/medicamento_model.dart'; // Asegúrate de tener creado este modelo
 
 class StorageService {
+  // Claves de almacenamiento local
   static const String _keyFamiliares = 'lista_familiares_medimind';
+  static const String _keyMedicamentos = 'lista_medicamentos_medimind';
 
-  // Guardar la lista completa
+  // ==========================================
+  // SECCIÓN: FAMILIARES
+  // ==========================================
+
+  // Guardar la lista completa de familiares
   static Future<bool> guardarFamiliares(List<FamiliarModel> familiares) async {
     try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
       final List<Map<String, dynamic>> maps = familiares.map((f) => f.toMap()).toList();
       final String jsonString = jsonEncode(maps);
-
-      // SI ESTAMOS EN WEB (Edge, Chrome, etc.)
-      if (kIsWeb) {
-        html.window.localStorage[_keyFamiliares] = jsonString;
-        print("💾 [MediMind Web] Guardado exitoso en LocalStorage.");
-        return true;
-      } 
-      
-      // SI ESTAMOS EN MÓVIL (Android / iOS)
-      else {
-        final SharedPreferences prefs = await SharedPreferences.getInstance();
-        return await prefs.setString(_keyFamiliares, jsonString);
-      }
+      return await prefs.setString(_keyFamiliares, jsonString);
     } catch (e) {
-      print("❌ Error al guardar en StorageService: $e");
+      print("❌ Error al guardar en StorageService (Familiares): $e");
       return false;
     }
   }
 
-  // Cargar la lista completa
+  // Cargar la lista completa de familiares
   static Future<List<FamiliarModel>> cargarFamiliares() async {
     try {
-      String? jsonString;
-
-      // SI ESTAMOS EN WEB
-      if (kIsWeb) {
-        jsonString = html.window.localStorage[_keyFamiliares];
-      } 
-      
-      // SI ESTAMOS EN MÓVIL
-      else {
-        final SharedPreferences prefs = await SharedPreferences.getInstance();
-        jsonString = prefs.getString(_keyFamiliares);
-      }
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? jsonString = prefs.getString(_keyFamiliares);
       
       if (jsonString == null || jsonString.isEmpty) {
         return [];
@@ -56,7 +38,41 @@ class StorageService {
       final List<dynamic> decoded = jsonDecode(jsonString);
       return decoded.map((item) => FamiliarModel.fromMap(item)).toList();
     } catch (e) {
-      print("❌ Error al cargar en StorageService: $e");
+      print("❌ Error al cargar en StorageService (Familiares): $e");
+      return [];
+    }
+  }
+
+  // ==========================================
+  // SECCIÓN: MEDICAMENTOS
+  // ==========================================
+
+  // Guardar lista completa de medicamentos
+  static Future<bool> guardarMedicamentos(List<MedicamentoModel> lista) async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String jsonString = jsonEncode(lista.map((m) => m.toMap()).toList());
+      return await prefs.setString(_keyMedicamentos, jsonString);
+    } catch (e) {
+      print("❌ Error al guardar en StorageService (Medicamentos): $e");
+      return false;
+    }
+  }
+
+  // Cargar lista completa de medicamentos
+  static Future<List<MedicamentoModel>> cargarMedicamentos() async {
+    try {
+      final SharedPreferences prefs = await SharedPreferences.getInstance();
+      final String? jsonString = prefs.getString(_keyMedicamentos);
+      
+      if (jsonString == null || jsonString.isEmpty) {
+        return [];
+      }
+      
+      final List<dynamic> decoded = jsonDecode(jsonString);
+      return decoded.map((item) => MedicamentoModel.fromMap(item)).toList();
+    } catch (e) {
+      print("❌ Error al cargar en StorageService (Medicamentos): $e");
       return [];
     }
   }
