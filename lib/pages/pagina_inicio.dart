@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../styles/estilo.dart';
 import 'registro_medicina.dart';
 import 'lista_horarios.dart';
+import 'contacto.dart';
+import 'escanear_qr.dart';
 
 class PantallaInicio extends StatelessWidget {
   const PantallaInicio({super.key});
@@ -77,7 +79,14 @@ class PantallaInicio extends StatelessWidget {
                     icono: Icons.qr_code_scanner_rounded,
                     color: const Color(0xFF28A745), // Verde
                     titulo: 'Escanear\nCódigo',
-                    alPresionar: () => print('Navegar a escáner'),
+                    alPresionar: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PantallaEscanerQR(),
+                        ),
+                      );
+                    },
                   ),
                   _construirBotonAccion(
                     icono: Icons.calendar_month_rounded,
@@ -96,7 +105,15 @@ class PantallaInicio extends StatelessWidget {
                     icono: Icons.phone_in_talk_rounded,
                     color: const Color(0xFFFD7E14), // Naranja
                     titulo: 'Contacto\nMédico',
-                    alPresionar: () => print('Navegar a contacto'),
+                    alPresionar: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              const PantallaContactoMedico(), // <-- Corregido aquí
+                        ),
+                      );
+                    },
                   ),
                 ],
               ),
