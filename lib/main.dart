@@ -1,21 +1,31 @@
 import 'package:flutter/material.dart';
-import 'styles/estilo.dart';              
-import 'pages/pagina_inicio.dart';      
-import 'dart:math' as math;
-import 'package:intl/date_symbol_data_local.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+import 'styles/estilo.dart';
+import 'services/base_datos_medicamentos.dart';
+import 'services/servicio_contactos.dart';
+import 'services/servicio_nube.dart';
+import 'pages/pagina_inicio.dart';
 
-// 1. Agregamos Future<void> y la palabra async aquí 
 Future<void> main() async {
+  // Necesario para poder usar 'await' antes de runApp().
   WidgetsFlutterBinding.ensureInitialized();
-  
-  // Ahora el await funcionará perfectamente sin errores
-  await initializeDateFormatting('es_ES', null);
-  
-  runApp(const MediMindApp());
+
+  // 1. Conecta con tu proyecto de Firebase (generado con `flutterfire configure`).
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // 2. Abre Hive y registra todos los adapters (medicamentos, tomas, contactos).
+  await BaseDatosMedicamentos.inicializar();
+  await ServicioContactos.inicializar();
+
+  // 3. Genera (o recupera) mi código de 8 dígitos y lo registra en la nube.
+  await ServicioNube.inicializar();
+
+  runApp(const MiApp());
 }
 
-class MediMindApp extends StatelessWidget {
-  const MediMindApp({super.key});
+class MiApp extends StatelessWidget {
+  const MiApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -23,7 +33,7 @@ class MediMindApp extends StatelessWidget {
       title: 'MediMind',
       debugShowCheckedModeBanner: false,
       theme: EstiloSenior.obtenerTema(),
-      home: const PantallaInicio(),
+      home: const PaginaInicio(),
     );
-  } 
+  }
 }

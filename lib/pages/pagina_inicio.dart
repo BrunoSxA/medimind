@@ -1,146 +1,170 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import '../styles/estilo.dart';
+import '../models/toma.dart';
+import '../services/base_datos_medicamentos.dart';
 import 'registro_medicina.dart';
 import 'lista_horarios.dart';
 import 'contacto.dart';
-import 'escanear_qr.dart';
+import 'vinculados.dart';
 
-class PantallaInicio extends StatelessWidget {
-  const PantallaInicio({super.key});
+class PaginaInicio extends StatefulWidget {
+  const PaginaInicio({super.key});
+
+  @override
+  State<PaginaInicio> createState() => _PaginaInicioState();
+}
+
+class _PaginaInicioState extends State<PaginaInicio> {
+  Future<void> _abrirRegistroMedicina() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const RegistroMedicina()),
+    );
+  }
+
+  void _confirmarToma(Toma toma) {
+    BaseDatosMedicamentos.marcarTomada(toma);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${toma.nombreMedicamento} marcado como tomado')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: EstiloSenior.fondoGris,
-      body: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 60),
-
-              // 1. SALUDO PERSONALIZADO (Idéntico a image_288c7d.jpg)
-              const Text(
-                'HOLA, ALEX!',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF006699), // Azul premium de la referencia
-                  letterSpacing: 0.5,
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // 2. ANILLO DE PROGRESO DIARIO CENTRADO
-              _construirAnilloProgreso(),
-              const SizedBox(height: 25),
-
-              // 3. SECCIÓN: PRÓXIMA TOMA (Alerta Inmediata)
-              _construirAlertaProximaToma(),
-              const SizedBox(height: 25),
-
-              // TÍTULO ACCIONES RÁPIDAS
-              const Text(
-                'Acciones Rápidas',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: EstiloSenior.textoOscuro,
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // 4. GRID DE ACCIONES RÁPIDAS (2x2)
-              GridView.count(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisCount: 2,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio:
-                    1.4, // Ajustado para que se vean horizontales como en la imagen
+      body: ValueListenableBuilder<Box<Toma>>(
+        valueListenable: BaseDatosMedicamentos.cajaTomas.listenable(),
+        builder: (context, caja, _) {
+          final tomasHoy = BaseDatosMedicamentos.tomasDeUnDia(DateTime.now());
+          final progresoSemana = BaseDatosMedicamentos.progresoUltimaSemana();
+          return SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _construirBotonAccion(
-                    icono: Icons.add_business_rounded,
-                    color: const Color(0xFF007BFF), // Azul
-                    titulo: 'Registrar\nMedicina',
-                    alPresionar: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const RegistroMedicina(),
-                        ),
-                      );
-                    },
+                  const SizedBox(height: 60),
+                  const Text(
+                    'HOLA',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      color: EstiloSenior.primario,
+                      letterSpacing: 0.5,
+                    ),
                   ),
-                  _construirBotonAccion(
-                    icono: Icons.qr_code_scanner_rounded,
-                    color: const Color(0xFF28A745), // Verde
-                    titulo: 'Escanear\nCódigo',
-                    alPresionar: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const PantallaEscanerQR(),
-                        ),
-                      );
-                    },
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Este es tu resumen de hoy',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: EstiloSenior.textoSecundario,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                  _construirBotonAccion(
-                    icono: Icons.calendar_month_rounded,
-                    color: const Color(0xFF8A2BE2), // Morado
-                    titulo: 'Mis\nHorarios',
-                    alPresionar: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ListaHorarios(),
-                        ),
-                      );
-                    },
+                  const SizedBox(height: 20),
+                  _construirAnilloProgreso(tomasHoy),
+                  const SizedBox(height: 20),
+                  _construirGraficaSemana(progresoSemana),
+                  const SizedBox(height: 20),
+                  _construirAlertaProximaToma(tomasHoy),
+                  const SizedBox(height: 25),
+                  const Text(
+                    'Acciones Rápidas',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: EstiloSenior.textoOscuro,
+                    ),
                   ),
-                  _construirBotonAccion(
-                    icono: Icons.phone_in_talk_rounded,
-                    color: const Color(0xFFFD7E14), // Naranja
-                    titulo: 'Contacto\nMédico',
-                    alPresionar: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) =>
-                              const PantallaContactoMedico(), // <-- Corregido aquí
-                        ),
-                      );
-                    },
+                  const SizedBox(height: 12),
+                  GridView.count(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    childAspectRatio: 1.4,
+                    children: [
+                      _construirBotonAccion(
+                        icono: Icons.add_circle_outline_rounded,
+                        titulo: 'Registrar\nMedicina',
+                        alPresionar: _abrirRegistroMedicina,
+                      ),
+                      _construirBotonAccion(
+                        icono: Icons.calendar_month_rounded,
+                        titulo: 'Mis\nHorarios',
+                        alPresionar: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const ListaHorarios(),
+                            ),
+                          );
+                        },
+                      ),
+                      _construirBotonAccion(
+                        icono: Icons.phone_in_talk_rounded,
+                        titulo: 'Contacto\nMédico',
+                        alPresionar: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) =>
+                                  const PantallaContactoMedico(),
+                            ),
+                          );
+                        },
+                      ),
+                      _construirBotonAccion(
+                        icono: Icons.diversity_3_rounded,
+                        titulo: 'Vinculados',
+                        alPresionar: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const PantallaVinculados(),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 30),
                 ],
               ),
-              const SizedBox(height: 30),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
 
-  // WIDGET DEL ANILLO DE PROGRESO
-  Widget _construirAnilloProgreso() {
+  Widget _construirAnilloProgreso(List<Toma> tomas) {
+    final completadas = tomas.where((t) => t.tomada).length;
+    final total = tomas.length;
+    final progreso = total == 0 ? 0.0 : completadas / total;
+    final porcentajeTexto = '${(progreso * 100).round()}%';
+
+    final String mensajeAnimo;
+    if (total == 0) {
+      mensajeAnimo = 'SIN TOMAS\nHOY';
+    } else if (progreso >= 1) {
+      mensajeAnimo = '¡TODO\nCOMPLETADO!';
+    } else if (progreso >= 0.5) {
+      mensajeAnimo = '¡BUEN\nPROGRESO!';
+    } else {
+      mensajeAnimo = 'SIGUE\nASÍ';
+    }
+
     return Center(
       child: Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: EstiloSenior.tarjetaBlanca,
-          borderRadius: BorderRadius.circular(30),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.03),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
+        decoration: EstiloSenior.decoracionTarjeta(radio: 26),
         child: Column(
           children: [
             Stack(
@@ -150,31 +174,31 @@ class PantallaInicio extends StatelessWidget {
                   width: 150,
                   height: 150,
                   child: CircularProgressIndicator(
-                    value: 0.80, // 80% como la imagen
+                    value: total == 0 ? 0 : progreso,
                     strokeWidth: 12,
-                    backgroundColor: Colors.grey.shade100,
+                    backgroundColor: EstiloSenior.bordeSuave,
                     valueColor: const AlwaysStoppedAnimation<Color>(
-                      Color(0xFF00D2C4),
-                    ), // Gradiente/Teal claro
+                      EstiloSenior.acento,
+                    ),
                   ),
                 ),
-                const Column(
+                Column(
                   children: [
                     Text(
-                      '80%',
-                      style: TextStyle(
+                      porcentajeTexto,
+                      style: const TextStyle(
                         fontSize: 32,
                         fontWeight: FontWeight.w900,
                         color: EstiloSenior.textoOscuro,
                       ),
                     ),
                     Text(
-                      '¡EXCELENTE\nPROGRESO!',
+                      mensajeAnimo,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF28A745),
+                        color: EstiloSenior.primario,
                       ),
                     ),
                   ],
@@ -183,23 +207,14 @@ class PantallaInicio extends StatelessWidget {
             ),
             const SizedBox(height: 15),
             Text(
-              'HOY: 4 de 5 tomas realizadas',
-              style: TextStyle(
+              total == 0
+                  ? 'No tienes tomas programadas para hoy'
+                  : 'HOY: $completadas de $total tomas realizadas',
+              style: const TextStyle(
                 fontSize: 13,
-                color: Colors.grey.shade600,
+                color: EstiloSenior.textoSecundario,
                 fontWeight: FontWeight.w600,
               ),
-            ),
-            const SizedBox(height: 8),
-            const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.check_circle, color: Color(0xFF28A745), size: 20),
-                SizedBox(width: 6),
-                Icon(Icons.medication, color: Color(0xFF007BFF), size: 20),
-                SizedBox(width: 6),
-                Icon(Icons.blur_circular, color: Colors.grey, size: 20),
-              ],
             ),
           ],
         ),
@@ -207,28 +222,87 @@ class PantallaInicio extends StatelessWidget {
     );
   }
 
-  // WIDGET DE LA ALERTA INMEDIATA (PRÓXIMA TOMA)
-  Widget _construirAlertaProximaToma() {
+  /// Pequeña gráfica de barras con el avance de los últimos 7 días,
+  /// generada dinámicamente a partir del historial real de tomas.
+  Widget _construirGraficaSemana(Map<DateTime, double> progreso) {
+    const nombresDia = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
     return Container(
-      decoration: BoxDecoration(
-        color: EstiloSenior.tarjetaBlanca,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: EstiloSenior.decoracionTarjeta(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Avance de la última semana',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: EstiloSenior.textoOscuro,
+            ),
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 90,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: progreso.entries.toList().asMap().entries.map((e) {
+                final indice = e.key;
+                final valor = e.value.value;
+                final sinDatos = valor < 0;
+                final alturaBarra = sinDatos ? 6.0 : 6.0 + (valor * 60);
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 400),
+                          height: alturaBarra,
+                          decoration: BoxDecoration(
+                            color: sinDatos
+                                ? EstiloSenior.bordeSuave
+                                : (valor >= 1
+                                    ? EstiloSenior.acento
+                                    : EstiloSenior.primarioClaro),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          nombresDia[indice],
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: EstiloSenior.textoSecundario,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _construirAlertaProximaToma(List<Toma> tomasHoy) {
+    final pendientes = tomasHoy.where((t) => !t.tomada).toList();
+    final Toma? proxima = pendientes.isEmpty ? null : pendientes.first;
+
+    return Container(
+      decoration: EstiloSenior.decoracionTarjeta(),
       child: Column(
         children: [
-          // Encabezado Azul de la Alerta
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
             decoration: const BoxDecoration(
-              color: Color(0xFF3B82F6),
+              color: EstiloSenior.primario,
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(20),
                 topRight: Radius.circular(20),
@@ -243,93 +317,92 @@ class PantallaInicio extends StatelessWidget {
               ),
             ),
           ),
-          // Cuerpo de la Alerta
-          Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.purple.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.medication_liquid,
-                    color: Colors.purple,
-                    size: 36,
-                  ),
+          if (proxima == null)
+            const Padding(
+              padding: EdgeInsets.all(20.0),
+              child: Text(
+                '¡Estás al día! No tienes tomas pendientes.',
+                style: TextStyle(
+                  color: EstiloSenior.textoOscuro,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 14,
                 ),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'MEDICAMENTO A: 1 tableta',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 15,
-                          color: EstiloSenior.textoOscuro,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'HORA: 10:00 AM',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ],
+              ),
+            )
+          else ...[
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: EstiloSenior.acento.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.medication_liquid_rounded,
+                      color: EstiloSenior.primario,
+                      size: 36,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${proxima.nombreMedicamento}: ${proxima.dosis}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                            color: EstiloSenior.textoOscuro,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'HORA: ${_formatearHora(proxima.horaProgramada)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 16,
+                            color: EstiloSenior.primarioOscuro,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          // Botón Naranja de Confirmación
-          Padding(
-            padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
-            child: SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.check_box_rounded, color: Colors.white),
-                label: const Text(
-                  'CONFIRMAR TOMA',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
+            Padding(
+              padding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
+              child: SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: () => _confirmarToma(proxima),
+                  icon: const Icon(Icons.check_rounded, color: Colors.white),
+                  label: const Text(
+                    'CONFIRMAR TOMA',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFF7931E), // Naranja exacto
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  elevation: 0,
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );
   }
 
-  // WIDGET REUTILIZABLE PARA LOS BOTONES DEL GRID
   Widget _construirBotonAccion({
     required IconData icono,
-    required Color color,
     required String titulo,
     required VoidCallback alPresionar,
   }) {
     return Container(
       decoration: BoxDecoration(
-        color: color,
+        color: EstiloSenior.primario,
         borderRadius: BorderRadius.circular(18),
       ),
       child: Material(
@@ -360,5 +433,12 @@ class PantallaInicio extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String _formatearHora(DateTime hora) {
+    final h = hora.hour % 12 == 0 ? 12 : hora.hour % 12;
+    final m = hora.minute.toString().padLeft(2, '0');
+    final sufijo = hora.hour >= 12 ? 'PM' : 'AM';
+    return '$h:$m $sufijo';
   }
 }
