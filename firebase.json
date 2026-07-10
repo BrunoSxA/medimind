@@ -1,1 +1,39 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"medimind-a203b","appId":"1:1000389190424:android:819c9749f7ea6353e6346d","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"medimind-a203b","configurations":{"android":"1:1000389190424:android:819c9749f7ea6353e6346d","ios":"1:1000389190424:ios:dedf97ca71798832e6346d","macos":"1:1000389190424:ios:dedf97ca71798832e6346d","web":"1:1000389190424:web:4f5fa53c693a6db7e6346d","windows":"1:1000389190424:web:ad721ad7f332bf69e6346d"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "medimind-a203b",
+          "appId": "1:1000389190424:android:819c9749f7ea6353e6346d",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "medimind-a203b",
+          "configurations": {
+            "android": "1:1000389190424:android:819c9749f7ea6353e6346d",
+            "ios": "1:1000389190424:ios:dedf97ca71798832e6346d",
+            "macos": "1:1000389190424:ios:dedf97ca71798832e6346d",
+            "web": "1:1000389190424:web:4f5fa53c693a6db7e6346d",
+            "windows": "1:1000389190424:web:ad721ad7f332bf69e6346d"
+          }
+        }
+      }
+    }
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
