@@ -3,10 +3,14 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../styles/estilo.dart';
 import '../models/toma.dart';
 import '../services/base_datos_medicamentos.dart';
+import '../services/servicio_nube.dart';
 import 'registro_medicina.dart';
 import 'lista_horarios.dart';
 import 'contacto.dart';
 import 'vinculados.dart';
+import 'perfil_usuario.dart';
+
+const List<String> _letrasDia = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
 class PaginaInicio extends StatefulWidget {
   const PaginaInicio({super.key});
@@ -23,6 +27,15 @@ class _PaginaInicioState extends State<PaginaInicio> {
     );
   }
 
+  Future<void> _abrirPerfil() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const PantallaPerfil()),
+    );
+    // El nombre pudo haber cambiado: refrescamos el saludo.
+    if (mounted) setState(() {});
+  }
+
   void _confirmarToma(Toma toma) {
     BaseDatosMedicamentos.marcarTomada(toma);
     ScaffoldMessenger.of(context).showSnackBar(
@@ -32,6 +45,9 @@ class _PaginaInicioState extends State<PaginaInicio> {
 
   @override
   Widget build(BuildContext context) {
+    final nombre = ServicioNube.miNombre;
+    final saludo = nombre == 'Usuario MediMind' ? 'HOLA' : 'HOLA, ${nombre.toUpperCase()}';
+
     return Scaffold(
       backgroundColor: EstiloSenior.fondoGris,
       body: ValueListenableBuilder<Box<Toma>>(
@@ -46,26 +62,51 @@ class _PaginaInicioState extends State<PaginaInicio> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 60),
-                  const Text(
-                    'HOLA',
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w900,
-                      color: EstiloSenior.primario,
-                      letterSpacing: 0.5,
-                    ),
+                  const SizedBox(height: 55),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              saludo,
+                              style: const TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w900,
+                                color: EstiloSenior.primario,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Este es tu resumen de hoy',
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: EstiloSenior.textoSecundario,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: _abrirPerfil,
+                        tooltip: 'Mi perfil',
+                        icon: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: EstiloSenior.primario.withOpacity(0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.person_rounded,
+                              color: EstiloSenior.primario, size: 26),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Este es tu resumen de hoy',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: EstiloSenior.textoSecundario,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   _construirAnilloProgreso(tomasHoy),
                   const SizedBox(height: 20),
                   _construirGraficaSemana(progresoSemana),
@@ -222,10 +263,13 @@ class _PaginaInicioState extends State<PaginaInicio> {
     );
   }
 
-  /// Pequeña gráfica de barras con el avance de los últimos 7 días,
-  /// generada dinámicamente a partir del historial real de tomas.
+  /// Gráfica de barras con el avance de los últimos 7 días. CORREGIDO:
+  /// ahora cada barra usa la fecha real (t.key, un DateTime) para saber
+  /// qué día de la semana le toca mostrar, en vez de un orden fijo L-D.
   Widget _construirGraficaSemana(Map<DateTime, double> progreso) {
-    const nombresDia = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    final hoy = DateTime.now();
+    final hoySinHora = DateTime(hoy.year, hoy.month, hoy.day);
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
@@ -243,14 +287,18 @@ class _PaginaInicioState extends State<PaginaInicio> {
           ),
           const SizedBox(height: 18),
           SizedBox(
-            height: 90,
+            height: 95,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
-              children: progreso.entries.toList().asMap().entries.map((e) {
-                final indice = e.key;
-                final valor = e.value.value;
+              children: progreso.entries.map((entrada) {
+                final fecha = entrada.key;
+                final valor = entrada.value;
                 final sinDatos = valor < 0;
                 final alturaBarra = sinDatos ? 6.0 : 6.0 + (valor * 60);
+                final esHoy = fecha == hoySinHora;
+                // fecha.weekday: 1 = lunes ... 7 = domingo → índice 0-6
+                final letra = _letrasDia[fecha.weekday - 1];
+
                 return Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 5),
@@ -267,15 +315,20 @@ class _PaginaInicioState extends State<PaginaInicio> {
                                     ? EstiloSenior.acento
                                     : EstiloSenior.primarioClaro),
                             borderRadius: BorderRadius.circular(6),
+                            border: esHoy
+                                ? Border.all(color: EstiloSenior.primarioOscuro, width: 1.5)
+                                : null,
                           ),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          nombresDia[indice],
-                          style: const TextStyle(
+                          letra,
+                          style: TextStyle(
                             fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: EstiloSenior.textoSecundario,
+                            fontWeight: esHoy ? FontWeight.w900 : FontWeight.w600,
+                            color: esHoy
+                                ? EstiloSenior.primarioOscuro
+                                : EstiloSenior.textoSecundario,
                           ),
                         ),
                       ],

@@ -84,4 +84,15 @@ class ServicioContactos {
     }
     await contacto.delete();
   }
+
+  /// Vuelve a avisar a todas las personas que agregué (con alertas activas)
+  /// cuál es mi nombre actual. Se llama después de cambiar el nombre en
+  /// "Mi Perfil", para que no se quede desactualizado en su pantalla de
+  /// "Vinculados".
+  static Future<void> resincronizarNombreEnVinculos() async {
+    final activos = caja.values.where((c) => c.recibeAlertas);
+    for (final contacto in activos) {
+      await ServicioNube.vincularme(tokenDestino: contacto.token);
+    }
+  }
 }

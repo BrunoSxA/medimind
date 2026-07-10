@@ -2,11 +2,12 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../models/medicamento.dart';
 import '../models/toma.dart';
 import 'servicio_nube.dart';
+import 'servicio_notificaciones.dart';
 
 /// Capa de acceso a datos local con Hive. Guarda en disco (Android/iOS)
-/// o IndexedDB (Web) sin código condicional por plataforma, y además
-/// empuja los cambios a la nube (ServicioNube) para que los contactos
-/// vinculados puedan ver el progreso en tiempo real.
+/// o IndexedDB (Web) sin código condicional por plataforma, empuja los
+/// cambios a la nube (ServicioNube) y programa recordatorios locales
+/// (ServicioNotificaciones) para cada toma.
 class BaseDatosMedicamentos {
   static const String _cajaMedicamentosNombre = 'medicamentos';
   static const String _cajaTomasNombre = 'tomas';
@@ -58,6 +59,7 @@ class BaseDatosMedicamentos {
         _generarTomasParaMedicamento(medicamento, medicamento.key as int);
     for (final toma in nuevasTomas) {
       await cajaTomas.add(toma);
+      await ServicioNotificaciones.programarParaToma(toma);
     }
     _sincronizarEnSegundoPlano();
   }
@@ -88,6 +90,7 @@ class BaseDatosMedicamentos {
     }
     if (keysBorradas.isNotEmpty) {
       await ServicioNube.eliminarTomasDeNube(keysBorradas);
+      await ServicioNotificaciones.cancelarVarias(keysBorradas);
     }
 
     medicamento.nombre = nombre;
@@ -104,6 +107,7 @@ class BaseDatosMedicamentos {
         .toList();
     for (final toma in nuevasTomas) {
       await cajaTomas.add(toma);
+      await ServicioNotificaciones.programarParaToma(toma);
     }
     _sincronizarEnSegundoPlano();
   }
@@ -141,8 +145,9 @@ class BaseDatosMedicamentos {
       ..sort((a, b) => a.horaProgramada.compareTo(b.horaProgramada));
   }
 
-  /// Progreso (0.0 a 1.0) de los últimos 7 días, usado en la gráfica
-  /// de la pantalla de inicio.
+  /// Progreso (0.0 a 1.0) de los últimos 7 días, con la FECHA real de cada
+  /// día (no solo un índice), para que la gráfica pueda mostrar el nombre
+  /// de día correcto sin importar en qué día de la semana estemos hoy.
   static Map<DateTime, double> progresoUltimaSemana() {
     final hoy = DateTime.now();
     final resultado = <DateTime, double>{};
@@ -165,6 +170,14 @@ class BaseDatosMedicamentos {
     toma.tomada = tomada;
     toma.horaConfirmacion = tomada ? DateTime.now() : null;
     await toma.save();
+
+    if (tomada) {
+      // Ya no hace falta recordarle algo que ya hizo.
+      await ServicioNotificaciones.cancelarParaToma(toma.key as int);
+    } else if (toma.horaProgramada.isAfter(DateTime.now())) {
+      // Se desmarcó y la hora sigue siendo futura: reprogramamos el aviso.
+      await ServicioNotificaciones.programarParaToma(toma);
+    }
     _sincronizarEnSegundoPlano();
   }
 
@@ -181,6 +194,7 @@ class BaseDatosMedicamentos {
     await medicamento.delete();
     if (keysBorradas.isNotEmpty) {
       await ServicioNube.eliminarTomasDeNube(keysBorradas);
+      await ServicioNotificaciones.cancelarVarias(keysBorradas);
     }
   }
 
